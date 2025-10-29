@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Menu Absensi</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h2>Menu Utama</h2>
+    <button onclick="absenGuru()">Absensi Guru</button>
+    <button onclick="logout()">Logout</button>
+  </div>
+
+  <!-- Firebase -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+  <!-- 🔥 CONFIG FIREBASE TARO DI SINI -->
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCf1UkxpKKUAv_zs7IV9jkrtsdCEyk5wzk",
+      authDomain: "absensi-online18.firebaseapp.com",
+      databaseURL: "https://absensi-online18-default-rtdb.firebaseio.com",
+      projectId: "absensi-online18",
+      storageBucket: "absensi-online18.appspot.com",
+      messagingSenderId: "64075762729",
+      appId: "1:64075762729:web:a3bf0e2f750f6d978ee038",
+      measurementId: "G-VDB2VQN2R8"
+    };
+    firebase.initializeApp(firebaseConfig);
+
+    // Mengecek apakah user sudah login
+    firebase.auth().onAuthStateChanged(user => {
+      if (!user) window.location.href = 'index.html';
+    });
+
+    function absenGuru() {
+      window.location.href = 'absensi_guru.html';
+    }
+
+    function logout() {
+      firebase.auth().signOut().then(() => window.location.href = 'index.html');
+    }
+  </script>
+</body>
+</html>

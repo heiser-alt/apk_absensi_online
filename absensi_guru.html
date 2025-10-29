@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Absensi Guru</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 10px;
+      margin: 0;
+      background-color: #f5f5f5;
+    }
+    .container {
+      max-width: 600px;
+      margin: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0px 2px 10px rgba(0,0,0,0.2);
+    }
+    h2 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    button {
+      padding: 10px 15px;
+      margin: 5px 0;
+      cursor: pointer;
+      border: none;
+      background-color: #2196F3;
+      color: white;
+      border-radius: 5px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px;
+      text-align: center;
+    }
+    th {
+      background-color: #eee;
+    }
+    select {
+      padding: 5px;
+    }
+    @media screen and (max-width: 600px) {
+      table, thead, tbody, th, td, tr { display: block; }
+      th {
+        display: none;
+      }
+      td {
+        text-align: right;
+        padding-left: 50%;
+        position: relative;
+      }
+      td::before {
+        content: attr(data-label);
+        position: absolute;
+        left: 0;
+        width: 45%;
+        padding-left: 10px;
+        font-weight: bold;
+        text-align: left;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Absensi Guru</h2>
+    <p id="info"></p>
+    <button id="btnMasuk">Absen Masuk</button>
+    <button id="btnPulang">Absen Pulang</button>
+    <button onclick="kembaliMenu()">Kembali ke Menu</button>
+
+    <!-- Tabel absensi -->
+    <table id="tabelAbsen" style="display:none;">
+      <thead>
+        <tr>
+          <th>No</th>
+          <th>Nama Guru</th>
+          <th>Tanggal</th>
+          <th>Jam Masuk</th>
+          <th>Jam Pulang</th>
+          <th>Keterangan</th>
+          <th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody id="bodyTabel">
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+
+  <script>
+    // Config Firebase
+    const firebaseConfig = {
+      apiKey: "AIzaSyCf1UkxpKKUAv_zs7IV9jkrtsdCEyk5wzk",
+      authDomain: "absensi-online18.firebaseapp.com",
+      databaseURL: "https://absensi-online18-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "absensi-online18",
+      storageBucket: "absensi-online18.appspot.com",
+      messagingSenderId: "64075762729",
+      appId: "1:64075762729:web:a3bf0e2f750f6d978ee038",
+      measurementId: "G-VDB2VQN2R8"
+    };
+    firebase.initializeApp(firebaseConfig);
+
+    let currentUser = null;
+    const info = document.getElementById('info');
+    const tabel = document.getElementById('tabelAbsen');
+    const bodyTabel = document.getElementById('bodyTabel');
+
+    // Cek login
+    firebase.auth().onAuthStateChanged(user => {
+      if (!user) {
+        window.location.href = 'index.html';
+      } else {
+        currentUser = user;
+        info.innerText = 'Halo, ' + user.email;
+      }
+    });
+
+    function formatTime(date) {
+      return date.getHours().toString().padStart(2,'0') + ':' + date.getMinutes().toString().padStart(2,'0');
+    }
+
+    function tampilTabel(jenis) {
+      const today = new Date();
+      const tanggal = today.toISOString().split('T')[0];
+      const jam = formatTime(today);
+
+      bodyTabel.innerHTML = '';
+      const row = document.createElement('tr');
+
+      row.innerHTML = `
+        <td data-label="No">1</td>
+        <td data-label="Nama Guru">${currentUser.email}</td>
+        <td data-label="Tanggal">${tanggal}</td>
+        <td data-label="Jam Masuk">${jenis==='masuk'? jam : ''}</td>
+        <td data-label="Jam Pulang">${jenis==='pulang'? jam : ''}</td>
+        <td data-label="Keterangan">
+          <select id="keterangan">
+            <option value="Ijin">Ijin</option>
+            <option value="Sakit">Sakit</option>
+            <option value="Alpa">Alpa</option>
+            <option value="TB">TB</option>
+          </select>
+        </td>
+        <td data-label="Aksi">
+          <button onclick="simpanData('${tanggal}', '${jenis}')">Simpan</button>
+        </td>
+      `;
+      bodyTabel.appendChild(row);
+      tabel.style.display = 'table';
+    }
+
+    function simpanData(tanggal, jenis) {
+      const keterangan = document.getElementById('keterangan').value;
+      const jamMasuk = jenis==='masuk'? formatTime(new Date()) : '';
+      const jamPulang = jenis==='pulang'? formatTime(new Date()) : '';
+
+      firebase.database().ref('absensi_admin/' + currentUser.uid + '/' + tanggal).set({
+        nama: currentUser.email,
+        tanggal: tanggal,
+        jamMasuk: jamMasuk,
+        jamPulang: jamPulang,
+        keterangan: keterangan
+      }).then(()=>{
+        alert('Data tersimpan di admin!');
+        tabel.style.display = 'none';
+      }).catch(err=>{
+        alert('Gagal simpan: '+err.message);
+      });
+    }
+
+    document.getElementById('btnMasuk').addEventListener('click', ()=>tampilTabel('masuk'));
+    document.getElementById('btnPulang').addEventListener('click', ()=>tampilTabel('pulang'));
+
+    function kembaliMenu() {
+      window.location.href = 'menu.html';
+    }
+  </script>
+</body>
+</html>
